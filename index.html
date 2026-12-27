@@ -1898,33 +1898,47 @@ function show(r){
 }
 });</script>
 <script>document.addEventListener('touchstart',()=>{},{passive:true})</script>
-<style>#lock,#upd{border-radius:16px;width:min(90%,320px);text-align:center}#lock{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;background:var(--bg)!important;border:0}#lock input{max-width:220px;text-align:center;font-size:28px;letter-spacing:10px}</style>
-<dialog id="lock"><h3 id="lt" style="margin-top:8vh"></h3><div id="la"><input id="lu" placeholder="Username ya mobile" autocomplete="username" autocapitalize="off"><input id="lw" type="password" placeholder="Password (kam se kam 6)"><button id="lg" class="w sel"></button></div><div id="lk"><div id="ld" style="font-size:34px;letter-spacing:12px;height:48px"></div><div id="ln" class="k3" style="max-width:280px;margin:auto"></div><button id="lf">MPIN bhool gaye?</button></div><p id="lm" role="status"></p></dialog>
-<dialog id="upd"><p>Naya update aaya hai.</p><button id="uy" class="sel">Update karein</button> <button id="un">Abhi nahi</button></dialog>
-<script>{const V=2,g=i=>document.getElementById(i),L=g('lock'),K='sw-mpin',A='sw-acc';let first='',pin='',open=true,away=0,reset=false;
+<style>#upd{border-radius:18px;width:min(90%,320px);text-align:left}
+#lock{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;padding:env(safe-area-inset-top,0px) 28px 20px;background:var(--bg)!important;text-align:center}
+#lock h2{margin:6px 0 2px;font-size:26px}#lock p{color:var(--mu);margin:6px 0;min-height:20px}
+#la{max-width:340px;margin:18px auto}#la input{width:100%;padding:15px;border-radius:14px;font-size:17px;margin:6px 0}#lg{width:100%;padding:15px;border-radius:14px;margin-top:10px;font-size:17px}
+#lock .lnk{border:0;background:none;color:var(--ac);padding:12px}
+#ld{display:flex;gap:22px;justify-content:center;margin:18px 0}#ld i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--tx)}#ld i.on{background:var(--tx)}
+#ln{display:grid;grid-template-columns:repeat(3,76px);gap:14px 24px;justify-content:center}
+#ln button{width:76px;height:76px;border-radius:50%;padding:0;border:0;background:color-mix(in srgb,var(--tx) 12%,transparent);font:400 32px/1 -apple-system,system-ui}#ln small{display:block;font-size:10px;letter-spacing:2px;font-weight:600}#ln .x{background:none;font-size:24px}</style>
+<dialog id="lock"><svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" style="margin-top:5vh"><rect width="40" height="40" rx="10" fill="#c8102e"/><path d="M9 13h19a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z M9 13l17-5v5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="26" cy="22" r="2.4" fill="#ffd54a"/></svg><h2 id="lt"></h2><p id="lm" role="status"></p>
+<div id="la"><input id="lu" type="tel" placeholder="Mobile number" autocomplete="username"><input id="lw" type="password" placeholder="Password" autocomplete="current-password"><button id="lg" class="sel"></button><button id="ls" class="lnk"></button></div>
+<div id="lk"><div id="ld"><i></i><i></i><i></i><i></i></div><div id="ln"></div><button id="lf" class="lnk"></button></div></dialog>
+<dialog id="upd"><h3 id="uh"></h3><ul id="ul"></ul><div class="two"><button id="un">Abhi nahi</button><button id="uy" class="sel">Update karein</button></div></dialog>
+<script>{const V=3,g=i=>document.getElementById(i),L=g('lock'),K='sw-mpin',A='sw-acc';let mode='',first='',pin='',open=false,away=0;
 const hash=async(t,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('sw:'+salt),iterations:100000},k,256)).join()};
-const acc=()=>{try{return JSON.parse(localStorage.getItem(A))}catch(e){return null}};
-const msg=t=>g('lm').textContent=t,dots=()=>g('ld').textContent='●'.repeat(pin.length)+'○'.repeat(4-pin.length);
-const view=(t,pad)=>{g('lt').textContent=t;g('la').hidden=pad;g('lk').hidden=!pad;pin='';dots()};
-const ask=()=>{open=true;first='';reset=false;msg('');const x=acc();
-if(x&&localStorage.getItem(K)){view('MPIN daalein',true);g('lf').hidden=false}else{view(x?'Login karein':'Naya account banayein',false);g('lg').textContent=x?'Login':'Account banayein'}
-if(!L.open)L.showModal()};
-const setPin=()=>{first='';view('Naya 4 ank ka MPIN banayein',true);g('lf').hidden=true};
+const acc=()=>{try{return JSON.parse(localStorage.getItem(A))}catch(e){return null}},mp=()=>{const v=localStorage.getItem(K);return v&&v!=='off'?v:null};
+const msg=t=>g('lm').textContent=t,dots=()=>[...g('ld').children].forEach((d,i)=>d.className=i<pin.length?'on':'');
+const show=()=>{open=true;if(!L.open)L.showModal()},hide=()=>{open=false;L.close()};
+const form=m=>{mode=m;g('la').hidden=false;g('lk').hidden=true;msg('');g('lt').textContent=m==='new'?'Account banayein':'Login karein';g('lg').textContent=m==='new'?'Account banayein':'Login';g('ls').textContent=m==='new'?'Pehle se account hai? Login':'Naya account banayein';if(m==='menu')g('ls').textContent='Wapas';const x=acc();g('lu').type=x&&!/^\d+$/.test(x.u)?'text':'tel';show()};
+const pad=(m,t)=>{mode=m;pin='';dots();g('la').hidden=true;g('lk').hidden=false;g('lt').textContent=t;g('lf').textContent=m==='in'?'MPIN bhool gaye?':'Bina MPIN ke kholein';show()};
+g('ls').onclick=()=>{if(mode==='menu')return hide();if(mode==='new')return form('in1');if(acc())return msg('Is phone mein account pehle se hai');form('new')};
 g('lg').onclick=async()=>{const u=g('lu').value.trim().toLowerCase(),w=g('lw').value,x=acc();
-if(u.length<3||w.length<6)return msg('Username 3 aur password 6 akshar ka ho');
-if(x){if(u!==x.u||await hash(w,u)!==x.h)return msg('Galat username ya password')}else localStorage.setItem(A,JSON.stringify({u,h:await hash(w,u)}));
-g('lw').value='';msg('');setPin()};
-g('lf').onclick=()=>{reset=true;msg('');view('Password se login karein',false);g('lg').textContent='Login'};
-const done=async()=>{const v=pin,saved=localStorage.getItem(K),x=acc();
-if(g('lf').hidden){if(!first){first=v;view('MPIN dobara daalein',true);return}if(v!==first){setPin();return msg('MPIN match nahi hua')}localStorage.setItem(K,await hash(v,x.u))}
-else if(await hash(v,x.u)!==saved){pin='';dots();return msg('Galat MPIN')}
-open=false;msg('');L.close()};
-for(const n of ['1','2','3','4','5','6','7','8','9','','0','⌫']){const b=document.createElement('button');b.textContent=n;b.style.cssText='height:58px;font-size:24px'+(n?'':';visibility:hidden');
-b.onclick=()=>{if(n==='⌫')pin=pin.slice(0,-1);else if(pin.length<4){pin+=n;msg('')}dots();if(pin.length===4)setTimeout(done,120)};g('ln').append(b)}
-L.oncancel=e=>e.preventDefault();L.onclose=()=>{if(open)ask()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000&&!open)ask()});
-ask();
+if(mode==='new'){if(!/^\d{10}$/.test(u))return msg('10 ank ka mobile number daalein');if(!w)return msg('Password daalein');localStorage.setItem(A,JSON.stringify({u,h:await hash(w,u)}))}
+else{if(!x)return msg('Is phone mein account nahi hai, naya banayein');if(u!==x.u||await hash(w,u)!==x.h)return msg('Galat number ya password')}
+g('lw').value='';msg('');pad('set','MPIN banayein')};
+g('lf').onclick=()=>{msg('');if(mode==='in')return form('in1');localStorage.setItem(K,'off');hide()};
+const done=async()=>{const u=acc().u;
+if(mode==='set'){first=pin;return pad('again','MPIN dobara daalein')}
+if(mode==='again'){if(pin!==first){pad('set','MPIN banayein');return msg('MPIN match nahi hua')}localStorage.setItem(K,await hash(pin,u))}
+else if(await hash(pin,u)!==mp()){pin='';dots();return msg('Galat MPIN')}
+msg('');hide()};
+['1','2ABC','3DEF','4GHI','5JKL','6MNO','7PQRS','8TUV','9WXYZ','','0','⌫'].forEach(n=>{const b=document.createElement('button');if(!n){g('ln').append(document.createElement('span'));return}
+b.innerHTML=n[0]+(n.length>1?'<small>'+n.slice(1)+'</small>':'');if(n==='⌫')b.className='x';
+b.onclick=()=>{if(n==='⌫')pin=pin.slice(0,-1);else if(pin.length<4){pin+=n[0];msg('')}dots();if(pin.length===4)setTimeout(done,120)};g('ln').append(b)});
+L.oncancel=e=>e.preventDefault();L.onclose=()=>{if(open)L.showModal()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000&&!open&&mp())pad('in','MPIN daalein')});
+if(!acc())form('new');else if(mp())pad('in','MPIN daalein');else if(localStorage.getItem(K)!=='off')form('in1');
+const side=g('side'),item=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();side.close();f()};side.append(b)};
+const offer=async manual=>{try{const j=await(await fetch('version.json',{cache:'no-store'})).json();if(j.v<=V){if(manual)alert('Aap latest version par hain');return}
+const u=g('upd');g('uh').textContent='Naya update';g('ul').replaceChildren(...(j.d||[]).map(t=>Object.assign(document.createElement('li'),{textContent:t})));u.showModal();g('un').onclick=()=>u.close();
+g('uy').onclick=async()=>{try{const r=await fetch('index.html?u='+j.v,{cache:'reload'});if(!r.ok)throw 0;await(await caches.open('share-wallet')).put('index.html',r);location.reload()}catch(e){u.close();alert('Update nahi hua, internet check karein')}}}catch(e){if(manual)alert('Internet check karein')}};
+item('🔒 MPIN lagayein / badlein',()=>form('menu'));item('⬇️ Update',()=>offer(true));
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.();
-fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v<=V)return;const u=g('upd');u.showModal();g('un').onclick=()=>u.close();
-g('uy').onclick=async()=>{try{const r=await fetch('index.html?u='+j.v,{cache:'reload'});if(!r.ok)throw 0;await(await caches.open('share-wallet')).put('index.html',r);location.reload()}catch(e){u.close()}}}).catch(()=>{})}}</script>
+offer()}}</script>
 </body></html>
