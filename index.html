@@ -1899,18 +1899,30 @@ function show(r){
 });</script>
 <script>document.addEventListener('touchstart',()=>{},{passive:true})</script>
 <style>#lock,#upd{border-radius:16px;width:min(90%,320px);text-align:center}#lock{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;background:var(--bg)!important;border:0}#lock input{max-width:220px;text-align:center;font-size:28px;letter-spacing:10px}</style>
-<dialog id="lock"><h3 id="lt" style="margin-top:25vh"></h3><input id="lp" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="MPIN"><p id="lm" role="status"></p></dialog>
+<dialog id="lock"><h3 id="lt" style="margin-top:8vh"></h3><div id="la"><input id="lu" placeholder="Username ya mobile" autocomplete="username" autocapitalize="off"><input id="lw" type="password" placeholder="Password (kam se kam 6)"><button id="lg" class="w sel"></button></div><div id="lk"><div id="ld" style="font-size:34px;letter-spacing:12px;height:48px"></div><div id="ln" class="k3" style="max-width:280px;margin:auto"></div><button id="lf">MPIN bhool gaye?</button></div><p id="lm" role="status"></p></dialog>
 <dialog id="upd"><p>Naya update aaya hai.</p><button id="uy" class="sel">Update karein</button> <button id="un">Abhi nahi</button></dialog>
-<script>{const V=1,g=i=>document.getElementById(i),L=g('lock'),p=g('lp'),K='sw-mpin';let first='',open=true,away=0;
-const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('sw:'+t)))].join();
-const ask=()=>{open=true;first='';p.value='';g('lm').textContent='';g('lt').textContent=localStorage.getItem(K)?'MPIN daalein':'Naya 4 ank ka MPIN banayein (bhoolna mat)';if(!L.open)L.showModal();p.focus()};
+<script>{const V=2,g=i=>document.getElementById(i),L=g('lock'),K='sw-mpin',A='sw-acc';let first='',pin='',open=true,away=0,reset=false;
+const hash=async(t,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('sw:'+salt),iterations:100000},k,256)).join()};
+const acc=()=>{try{return JSON.parse(localStorage.getItem(A))}catch(e){return null}};
+const msg=t=>g('lm').textContent=t,dots=()=>g('ld').textContent='●'.repeat(pin.length)+'○'.repeat(4-pin.length);
+const view=(t,pad)=>{g('lt').textContent=t;g('la').hidden=pad;g('lk').hidden=!pad;pin='';dots()};
+const ask=()=>{open=true;first='';reset=false;msg('');const x=acc();
+if(x&&localStorage.getItem(K)){view('MPIN daalein',true);g('lf').hidden=false}else{view(x?'Login karein':'Naya account banayein',false);g('lg').textContent=x?'Login':'Account banayein'}
+if(!L.open)L.showModal()};
+const setPin=()=>{first='';view('Naya 4 ank ka MPIN banayein',true);g('lf').hidden=true};
+g('lg').onclick=async()=>{const u=g('lu').value.trim().toLowerCase(),w=g('lw').value,x=acc();
+if(u.length<3||w.length<6)return msg('Username 3 aur password 6 akshar ka ho');
+if(x){if(u!==x.u||await hash(w,u)!==x.h)return msg('Galat username ya password')}else localStorage.setItem(A,JSON.stringify({u,h:await hash(w,u)}));
+g('lw').value='';msg('');setPin()};
+g('lf').onclick=()=>{reset=true;msg('');view('Password se login karein',false);g('lg').textContent='Login'};
+const done=async()=>{const v=pin,saved=localStorage.getItem(K),x=acc();
+if(g('lf').hidden){if(!first){first=v;view('MPIN dobara daalein',true);return}if(v!==first){setPin();return msg('MPIN match nahi hua')}localStorage.setItem(K,await hash(v,x.u))}
+else if(await hash(v,x.u)!==saved){pin='';dots();return msg('Galat MPIN')}
+open=false;msg('');L.close()};
+for(const n of ['1','2','3','4','5','6','7','8','9','','0','⌫']){const b=document.createElement('button');b.textContent=n;b.style.cssText='height:58px;font-size:24px'+(n?'':';visibility:hidden');
+b.onclick=()=>{if(n==='⌫')pin=pin.slice(0,-1);else if(pin.length<4){pin+=n;msg('')}dots();if(pin.length===4)setTimeout(done,120)};g('ln').append(b)}
 L.oncancel=e=>e.preventDefault();L.onclose=()=>{if(open)ask()};
-p.oninput=async()=>{if(!/^\d{4}$/.test(p.value))return;const v=p.value,saved=localStorage.getItem(K);p.value='';
-if(!saved&&!first){first=v;g('lt').textContent='MPIN dobara daalein';return}
-if(!saved){if(v!==first){ask();g('lm').textContent='MPIN match nahi hua';return}localStorage.setItem(K,await hash(v))}
-else if(await hash(v)!==saved){g('lm').textContent='Galat MPIN';return}
-open=false;L.close()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000)ask()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000&&!open)ask()});
 ask();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.();
 fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.v<=V)return;const u=g('upd');u.showModal();g('un').onclick=()=>u.close();
